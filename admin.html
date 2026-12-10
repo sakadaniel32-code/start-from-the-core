@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Core Talk · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F6F3EC;--ink:#191510;--ember:#D9481C;--muted:#6B6355;--line:#E2DCCF;--card:#FFFFFF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.top h1{font-size:20px}
+button{font-family:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#login{max-width:380px;margin:14vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 22px}
+#login h2{font-size:18px;margin-bottom:14px}
+#login input{width:100%;font-family:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);margin-bottom:12px}
+#login .err{color:var(--ember);font-size:13px;margin-bottom:10px;display:none}
+#dash{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat dd{font-size:26px;font-weight:700;margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.row input{flex:1;min-width:200px;font-family:inherit;font-size:15px;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td .q{color:#3E382E;font-size:13px}
+td a{color:var(--ink)}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>Core Talk · Registrations</h1><button id="outBtn" style="display:none" onclick="signOut()">Sign out</button></div>
+
+<div id="login">
+  <h2>Admin passcode</h2>
+  <p class="err" id="lerr">Wrong passcode. Try again.</p>
+  <input id="pass" type="text" placeholder="Passcode" onkeydown="if(event.key==='Enter')login()">
+  <button class="primary" style="width:100%" onclick="login()">Enter</button>
+</div>
+
+<div id="dash">
+  <dl class="stats">
+    <div class="stat"><dt>Total registered</dt><dd id="sTotal">0</dd></div>
+    <div class="stat"><dt>With a question</dt><dd id="sQ">0</dd></div>
+    <div class="stat"><dt>Today</dt><dd id="sToday">0</dd></div>
+  </dl>
+  <div class="row">
+    <input id="q" type="search" placeholder="Search name, email, number, question...">
+    <button onclick="load()">Refresh</button>
+    <button onclick="csv()">Download CSV</button>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>WhatsApp</th><th>Question</th><th>Registered</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty">No registrations yet.</div>
+  </div>
+</div>
+</div>
+
+<script>
+const SB='https://wyffeifapgjyndsickzw.supabase.co/rest/v1';
+const KEY='sb_publishable_-l_aiV-1dwtGWg9wmm3vig_72yl4HgL';
+let all=[];
+const fmt=n=>new Date(n).toLocaleString('en-NG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+async function login(){
+  const p=document.getElementById('pass').value.trim();
+  if(!p)return;
+  const r=await fetch(SB+'/rpc/list_core_registrations',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_passcode:p})});
+  if(r.ok){sessionStorage.setItem('coreAdmin',p);document.getElementById('login').style.display='none';document.getElementById('dash').style.display='block';document.getElementById('outBtn').style.display='inline-block';load()}
+  else document.getElementById('lerr').style.display='block';
+}
+function signOut(){sessionStorage.removeItem('coreAdmin');location.reload()}
+async function load(){
+  const p=sessionStorage.getItem('coreAdmin');
+  const r=await fetch(SB+'/rpc/list_core_registrations',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_passcode:p})});
+  if(!r.ok){signOut();return}
+  all=await r.json();
+  document.getElementById('sTotal').textContent=all.length;
+  document.getElementById('sQ').textContent=all.filter(x=>x.question).length;
+  const t=new Date().toDateString();
+  document.getElementById('sToday').textContent=all.filter(x=>new Date(x.created_at).toDateString()===t).length;
+  render();
+}
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const rows=all.filter(x=>!q||[x.name,x.email,x.phone,x.question].some(v=>v&&v.toLowerCase().includes(q)));
+  document.getElementById('empty').style.display=rows.length?'none':'block';
+  document.getElementById('rows').innerHTML=rows.map((x,i)=>`<tr><td>${i+1}</td><td><strong>${esc(x.name)}</strong></td><td><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td><td>${x.phone?`<a href="https://wa.me/${esc(x.phone).replace(/[^0-9]/g,'')}" target="_blank" rel="noopener">${esc(x.phone)}</a>`:'—'}</td><td class="q">${esc(x.question||'')}</td><td>${fmt(x.created_at)}</td></tr>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function csv(){
+  const head=['#','Name','Email','WhatsApp','Question','Registered'];
+  const lines=[head].concat(all.map((x,i)=>[i+1,x.name,x.email,x.phone||'',(x.question||'').replace(/\n/g,' '),new Date(x.created_at).toISOString()]));
+  const blob=new Blob(['\ufeff'+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='core-talk-registrations.csv';a.click();
+}
+document.getElementById('q').addEventListener('input',render);
+if(sessionStorage.getItem('coreAdmin')){document.getElementById('pass').value=sessionStorage.getItem('coreAdmin');login()}
+</script>
+</body>
+</html>
