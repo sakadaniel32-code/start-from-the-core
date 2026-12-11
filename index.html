@@ -106,7 +106,8 @@ footer a{color:var(--ink);font-weight:600;text-decoration:none}
 
 <section class="reg" id="register">
   <h2>Save your seat</h2>
-  <p style="font-size:16px;color:var(--ember);font-weight:600;margin:-14px 0 20px">Only 50 slots. When they're gone, they're gone.</p>
+  <p style="font-size:16px;color:var(--ember);font-weight:600;margin:-14px 0 20px" id="slotLine">Only 50 slots. When they're gone, they're gone.</p>
+  <p class="err" id="e-full">All 50 slots are taken. The room is full.</p>
   <form id="regForm" novalidate>
     <div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required></div>
     <p class="err" id="e-name">Please enter your name.</p>
@@ -136,6 +137,10 @@ footer a{color:var(--ink);font-weight:600;text-decoration:none}
 <script>
 const SB='https://wyffeifapgjyndsickzw.supabase.co/rest/v1/core_talk_registrations';
 const KEY='sb_publishable_-l_aiV-1dwtGWg9wmm3vig_72yl4HgL';
+const RPC='https://wyffeifapgjyndsickzw.supabase.co/rest/v1/rpc';
+const formWrap=form; let seatsLeft=null;
+function showFull(){document.getElementById('e-full').style.display='block';formWrap.style.display='none';document.getElementById('slotLine').textContent='All 50 slots are taken.'}
+fetch(RPC+'/core_seats_left',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}}).then(r=>r.json()).then(n=>{seatsLeft=n;if(n===0)showFull();else if(n<50)document.getElementById('slotLine').textContent='Only '+n+' of 50 slots left. When they\u2019re gone, they\u2019re gone.'}).catch(()=>{})
 const GROUP_LINK='https://chat.whatsapp.com/E0qJITzUxHSEWPvJhGKdat?s=cl&p=a&iam=2';
 const gl=document.getElementById('groupLink');
 if(GROUP_LINK){gl.href=GROUP_LINK;gl.style.display='block'}
@@ -151,7 +156,7 @@ form.addEventListener('submit',async ev=>{
   btn.disabled=true;btn.textContent='Registering...';
   try{
     const r=await fetch(SB,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({name,email,phone,question:question||null})});
-    if(!r.ok)throw new Error('save failed');
+    if(!r.ok){const t=await r.text();if(t.includes('SLOTS_FULL')){showFull();btn.disabled=false;btn.textContent='Register me';return}throw new Error('save failed')}
     form.style.display='none';done.style.display='block';done.scrollIntoView({behavior:'smooth',block:'center'});
   }catch(err){
     btn.disabled=false;btn.textContent='Register me';
