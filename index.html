@@ -69,6 +69,18 @@ a.groupbtn:hover{background:var(--ember);color:#fff}
 footer{margin:64px 0 40px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer a{color:var(--ink);font-weight:600;text-decoration:none}
 @media(min-width:560px){.facts{grid-template-columns:repeat(4,1fr)}}
+
+.cd{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:18px 0 22px}
+.cd-k{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.cd-tiles{display:flex;gap:10px}
+.cd-tiles div{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center}
+.cd-tiles b{display:block;font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.cd-tiles span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cd-live{margin:0;font-size:17px;font-weight:600}
+.slots .bar{height:10px;background:#DFDDD7;border-radius:999px;overflow:hidden;margin:12px 0 7px}
+.slots .bar span{display:block;height:100%;width:0;background:var(--gold);border-radius:999px;transition:width .6s ease}
+.slots.full .bar span{background:var(--ember)}
+.barlabel{font-size:13px;color:var(--muted);margin:0 0 22px}
 </style>
 </head>
 <body>
@@ -111,7 +123,20 @@ footer a{color:var(--ink);font-weight:600;text-decoration:none}
 
 <section class="reg" id="register">
   <h2>Save your seat</h2>
-  <p style="font-size:16px;color:var(--ember);font-weight:600;margin:-14px 0 20px" id="slotLine">Only 50 slots. When they're gone, they're gone.</p>
+  <div class="cd">
+    <p class="cd-k">The session starts in</p>
+    <div class="cd-tiles" id="cdTiles">
+      <div><b id="cdD">--</b><span>days</span></div>
+      <div><b id="cdH">--</b><span>hours</span></div>
+      <div><b id="cdM">--</b><span>mins</span></div>
+      <div><b id="cdS">--</b><span>secs</span></div>
+    </div>
+  </div>
+  <div class="slots" id="slotsWrap">
+    <p style="font-size:16px;color:var(--ember);font-weight:600;margin:-14px 0 0" id="slotLine">Only 50 slots. When they're gone, they're gone.</p>
+    <div class="bar"><span id="slotBarFill"></span></div>
+    <p class="barlabel" id="slotCount">0 taken &middot; 50 left</p>
+  </div>
   <p class="err" id="e-full">All 50 slots are taken. The room is full.</p>
   <form id="regForm" novalidate>
     <div class="field"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" required></div>
@@ -150,8 +175,12 @@ const done=document.getElementById('regDone');
 const btn=document.getElementById('regBtn');
 const RPC='https://wyffeifapgjyndsickzw.supabase.co/rest/v1/rpc';
 const formWrap=form; let seatsLeft=null;
-function showFull(){document.getElementById('e-full').style.display='block';formWrap.style.display='none';document.getElementById('slotLine').textContent='All 50 slots are taken.'}
-fetch(RPC+'/core_seats_left',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}}).then(r=>r.json()).then(n=>{seatsLeft=n;if(n===0)showFull();else if(n<50)document.getElementById('slotLine').textContent='Only '+n+' of 50 slots left. When they\u2019re gone, they\u2019re gone.'}).catch(()=>{})
+function showFull(){document.getElementById('e-full').style.display='block';formWrap.style.display='none';document.getElementById('slotLine').textContent='All 50 slots are taken.';document.getElementById('slotBarFill').style.width='100%';document.getElementById('slotCount').textContent='50 taken \u00b7 0 left';document.getElementById('slotsWrap').classList.add('full')}
+function updateSlots(n){if(n===null||n===undefined)return;if(n===0){showFull();return}if(n<50){const taken=50-n;document.getElementById('slotLine').textContent='Only '+n+' of 50 slots left. When they\u2019re gone, they\u2019re gone.';document.getElementById('slotBarFill').style.width=(taken*2)+'%';document.getElementById('slotCount').textContent=taken+' taken \u00b7 '+n+' left'}}
+fetch(RPC+'/core_seats_left',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}}).then(r=>r.json()).then(n=>{seatsLeft=n;updateSlots(n)}).catch(()=>{})
+const TARGET=new Date('2026-12-30T19:00:00+01:00');const CD_T=Date.now();
+function tickCd(){const d=TARGET-Date.now();if(d<=0){document.getElementById('cdTiles').outerHTML='<p class="cd-live">We are live. See you inside.</p>';return}const s=Math.floor(d/1000),D=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;const p=v=>String(v).padStart(2,'0');document.getElementById('cdD').textContent=D;document.getElementById('cdH').textContent=p(H);document.getElementById('cdM').textContent=p(M);document.getElementById('cdS').textContent=p(S)}
+tickCd();setInterval(tickCd,1000)
 function flag(id,bad){const e=document.getElementById(id);e.style.display=bad?'block':'none';return bad}
 form.addEventListener('submit',async ev=>{
   ev.preventDefault();
