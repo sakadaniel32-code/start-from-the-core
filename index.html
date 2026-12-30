@@ -174,7 +174,7 @@ const MEET_LINK='https://meet.google.com/vkr-xsqb-aix';
 // WAT = UTC+1. Live window: 6:55 PM to 9:30 PM WAT on event day, then back to the group chat.
 function watMinutes(){const d=new Date(Date.now()+3600000);return d.getUTCHours()*60+d.getUTCMinutes()}
 function refreshJoinLink(){
-  const m=watMinutes(),live=(m>=18*60+55&&m<=21*60+30)||location.search.indexOf('livetest')>-1;
+  const m=watMinutes(),live=(m>=18*60+55&&m<=21*60+30);
   if(live){gl.href=MEET_LINK;gl.textContent='Join the live session now';
     const k=document.getElementById('keepLine');if(k)k.innerHTML='Doors are open. <strong>Jump straight in:</strong>';
     const g=document.getElementById('ghint');if(g)g.textContent='The session is live on Google Meet.';
