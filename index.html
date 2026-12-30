@@ -178,7 +178,7 @@ const RPC='https://wyffeifapgjyndsickzw.supabase.co/rest/v1/rpc';
 const formWrap=form; let seatsLeft=null;
 function showFull(){document.getElementById('e-full').style.display='block';formWrap.style.display='none';document.getElementById('slotBarFill').style.width='100%';document.getElementById('slotCount').textContent='50 taken \u00b7 0 left';document.getElementById('slotsWrap').classList.add('full')}
 function updateSlots(n){if(n===null||n===undefined)return;if(n===0){showFull();return}if(n<50){const taken=50-n;document.getElementById('slotBarFill').style.width=(taken*2)+'%';document.getElementById('slotCount').textContent=taken+' taken \u00b7 '+n+' left'}}
-fetch(RPC+'/core_seats_left',{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}}).then(r=>r.json()).then(n=>{seatsLeft=n;updateSlots(n)}).catch(()=>{})
+fetch(RPC+'/core_seats_left',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY}}).then(r=>r.json()).then(n=>{seatsLeft=n;updateSlots(n)}).catch(()=>{})
 const TARGET=new Date('2026-12-30T19:00:00+01:00');const CD_T=Date.now();
 function tickCd(){const d=TARGET-Date.now();if(d<=0){document.getElementById('cdTiles').outerHTML='<p class="cd-live">We are live. See you inside.</p>';return}const s=Math.floor(d/1000),D=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;const p=v=>String(v).padStart(2,'0');document.getElementById('cdD').textContent=D;document.getElementById('cdH').textContent=p(H);document.getElementById('cdM').textContent=p(M);document.getElementById('cdS').textContent=p(S)}
 tickCd();setInterval(tickCd,1000)
